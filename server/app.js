@@ -99,7 +99,7 @@ const allowedOrigins = [
   "http://localhost:3000", // <- local development
   "http://localhost:3001",
   "https://chat-app-client-p3jv.onrender.com",
-  "https://chat-app-frontend-one-flax.vercel.app" // <- deployed client
+  "https://real-time-chat-application-phi-topaz.vercel.app" // <- deployed client
 ];
 
 // ✅ Express CORS Config (Best Practice)
