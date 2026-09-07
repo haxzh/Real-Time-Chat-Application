@@ -1,263 +1,3 @@
-
-// import toast from "react-hot-toast";
-// import { useDispatch, useSelector } from "react-redux";
-// import { createNewChat } from "../../apiCalls/Chat";
-// import { hideLoader, showLoader } from "../../redux/LoaderSlice";
-// import { setAllChats, setSelectedChat } from "../../redux/UserSlice";
-// import moment from "moment";
-// import { useEffect } from "react";
-// import store from "../../redux/Store";
-
-// function UsersList({ searchKey, socket, onlineUser }) {
-//   const {
-//     allUsers,
-//     allChats,
-//     user: currentUser,
-//     selectedChat,
-//   } = useSelector((state) => state.userReducer);
-//   const dispatch = useDispatch();
-
-//   const startNewChat = async (searchedUserId) => {
-//     let response = null;
-//     try {
-//       dispatch(showLoader());
-//       response = await createNewChat([currentUser._id, searchedUserId]);
-//       dispatch(hideLoader());
-
-//       if (response.success) {
-//         toast.success(response.message);
-//         const newChat = response.data;
-//         const updatedChat = [...allChats, newChat];
-//         dispatch(setAllChats(updatedChat));
-//         dispatch(setSelectedChat(newChat));
-//       }
-//     } catch (error) {
-//       toast.error(response.message);
-//       dispatch(hideLoader());
-//     }
-//   };
-
-//   const openChat = (selectedUserId) => {
-//     const chat = allChats.find(
-//       (chat) =>
-//         chat.members.map((m) => m._id).includes(currentUser._id) &&
-//         chat.members.map((m) => m._id).includes(selectedUserId)
-//     );
-
-//     if (chat) {
-//       dispatch(setSelectedChat(chat));
-//     }
-//   };
-
-//   const IsSelectedChat = (user) => {
-//     if (selectedChat) {
-//       return selectedChat.members.map((m) => m._id).includes(user._id);
-//     }
-//     return false;
-//   };
-
-//   const getLastMessageTimeStamp = (userId) => {
-//     const chat = allChats.find((chat) =>
-//       chat.members.map((m) => m._id).includes(userId)
-//     );
-
-//     if (!chat || !chat?.lastMessage) {
-//       return "";
-//     } else {
-//       return moment(chat?.lastMessage?.createdAt).format("hh:mm A");
-//     }
-//   };
-
-//   // FIX: Prevent undefined in message
-//   const getlastMessage = (userId) => {
-//     const chat = allChats.find((chat) =>
-//       chat.members.map((m) => m._id).includes(userId)
-//     );
-
-//     if (!chat || !chat.lastMessage) {
-//       return "";
-//     } else {
-//       const msgPrefix =
-//         chat?.lastMessage?.sender === currentUser._id ? "You: " : "";
-//       const text =
-//         typeof chat?.lastMessage?.text === "string"
-//           ? chat.lastMessage.text
-//           : "";
-//       return msgPrefix + text.substring(0, 25);
-//     }
-//   };
-
-//   function formatName(user) {
-//     let fname =
-//       user.firstname?.at(0)?.toUpperCase() +
-//       (user.firstname?.slice(1)?.toLowerCase() || "");
-//     let lname =
-//       user.lastname?.at(0)?.toUpperCase() +
-//       (user.lastname?.slice(1)?.toLowerCase() || "");
-//     return fname + " " + lname;
-//   }
-
-//   useEffect(() => {
-//     socket.off("set-message-count").on("set-message-count", (message) => {
-//       const selectedChat = store.getState().userReducer.selectedChat;
-//       let allChats = store.getState().userReducer.allChats;
-
-//       if (selectedChat?._id !== message.chatId) {
-//         const updatedchats = allChats.map((chat) => {
-//           if (chat._id === message.chatId) {
-//             return {
-//               ...chat,
-//               unreadMessageCount: (chat?.unreadMessageCount || 0) + 1,
-//               lastMessage: message,
-//             };
-//           }
-//           return chat;
-//         });
-//         allChats = updatedchats;
-//       }
-//       //1. FIND THE LATEST CHAT
-//       const latestChat = allChats.find((chat) => chat._id === message.chatId);
-
-//       //2. GET ALL OTHER CHATS
-//       const otherChats = allChats.filter((chat) => chat._id !== message.chatId);
-
-//       //3. CREATE A NEW ARRAY LATEST CHA ON TOP & THN OTHER CHATS
-//       allChats = [latestChat, ...otherChats];
-
-//       dispatch(setAllChats(allChats));
-//     });
-//   }, []);
-
-//   const getUnreadMessageCount = (userId) => {
-//     const chat = allChats.find((chat) =>
-//       chat.members.map((m) => m._id).includes(userId)
-//     );
-
-//     if (
-//       chat &&
-//       chat.unreadMessageCount &&
-//       chat.lastMessage?.sender !== currentUser._id
-//     ) {
-//       return (
-//         <div className="unread-message-counter">
-//           {" "}
-//           {chat.unreadMessageCount}{" "}
-//         </div>
-//       );
-//     } else {
-//       return "";
-//     }
-//   };
-
-//   // --- FIX: Unique users for key prop ---
-//   function getData() {
-//     if (searchKey === "") {
-//       // Unique users from allChats
-//       const users = [];
-//       const userIds = new Set();
-//       allChats.forEach((chat) => {
-//         if (chat.members) {
-//           const user = chat.members.find((mem) => mem._id !== currentUser._id);
-//           if (user && !userIds.has(user._id)) {
-//             users.push({ user, chatId: chat._id });
-//             userIds.add(user._id);
-//           }
-//         }
-//       });
-//       return users;
-//     } else {
-//       // Search result from all users
-//       return allUsers
-//         .filter(
-//           (user) =>
-//             user.firstname?.toLowerCase().includes(searchKey?.toLowerCase()) ||
-//             user.lastname?.toLowerCase().includes(searchKey?.toLowerCase())
-//         )
-//         .map((user) => ({ user, chatId: user._id })); // fallback chatId for key
-//     }
-//   }
-
-//   return getData().map(({ user, chatId }) => (
-//     <div
-//       className="user-search-filter"
-//       onClick={() => openChat(user._id)}
-//       key={chatId}
-//     >
-//       <div
-//         className={IsSelectedChat(user) ? "selected-user" : "filtered-user"}
-//       >
-//         <div className="filter-user-display">
-//           {user.profilePic && (
-//             <img
-//               src={user.profilePic}
-//               alt="Profile Pic"
-//               className="user-profile-image"
-//               style={
-//                 onlineUser.includes(user._id)
-//                   ? { border: "#82e0aa 3px solid" }
-//                   : {}
-//               }
-//             />
-//           )}
-
-//           {!user.profilePic && (
-//             <div
-//               className={
-//                 IsSelectedChat(user)
-//                   ? "user-selected-avatar"
-//                   : "user-default-avatar"
-//               }
-//               style={
-//                 onlineUser.includes(user._id)
-//                   ? { border: "#82e0aa 3px solid" }
-//                   : {}
-//               }
-//             >
-//               {(user.firstname ? user.firstname.charAt(0).toUpperCase() : "") +
-//                 (user.lastname ? user.lastname.charAt(0).toUpperCase() : "")}
-//             </div>
-//           )}
-//           <div className="filter-user-details">
-//             <div className="user-display-name">{formatName(user)}</div>
-//             <div className="user-display-email">
-//               {getlastMessage(user._id) || user.email || ""}
-//             </div>
-//           </div>
-//           <div>
-//             {getUnreadMessageCount(user._id)}
-//             <div className="last-message-timestamp">
-//               {getLastMessageTimeStamp(user._id)}
-//             </div>
-//           </div>
-//           {!allChats.find((chat) =>
-//             chat.members.map((m) => m._id).includes(user._id)
-//           ) && (
-//             <div className="user-start-chat">
-//               <button
-//                 className="user-start-chat-btn"
-//                 onClick={() => startNewChat(user._id)}
-//               >
-//                 Start Chat
-//               </button>
-//             </div>
-//           )}
-//         </div>
-//       </div>
-//     </div>
-//   ));
-// }
-
-// export default UsersList;
-
-
-
-
-
-
-
-
-
-
 import toast from "react-hot-toast";
 import { useDispatch, useSelector } from "react-redux";
 import { createNewChat } from "../../apiCalls/Chat";
@@ -267,31 +7,33 @@ import moment from "moment";
 import { useEffect } from "react";
 import store from "../../redux/Store";
 
-function UsersList({ searchKey, socket, onlineUser }) {
+function UsersList({ searchKey, socket, onlineUser = [] }) {
   const {
-    allUsers,
-    allChats,
+    allUsers = [],
+    allChats = [],
     user: currentUser,
     selectedChat,
   } = useSelector((state) => state.userReducer);
   const dispatch = useDispatch();
 
   const startNewChat = async (searchedUserId) => {
-    let response = null;
     try {
       dispatch(showLoader());
-      response = await createNewChat([currentUser._id, searchedUserId]);
+      const response = await createNewChat([currentUser._id, searchedUserId]);
       dispatch(hideLoader());
 
       if (response.success) {
         toast.success(response.message);
         const newChat = response.data;
-        const updatedChat = [...allChats, newChat];
+        const exists = allChats.some((c) => c._id === newChat._id);
+        const updatedChat = exists ? allChats : [newChat, ...allChats];
         dispatch(setAllChats(updatedChat));
         dispatch(setSelectedChat(newChat));
+      } else {
+        toast.error(response.message || "Failed to start chat");
       }
     } catch (error) {
-      toast.error(response.message);
+      toast.error(error.message || "Error creating chat");
       dispatch(hideLoader());
     }
   };
@@ -299,8 +41,9 @@ function UsersList({ searchKey, socket, onlineUser }) {
   const openChat = (selectedUserId) => {
     const chat = allChats.find(
       (chat) =>
-        chat.members.map((m) => m._id).includes(currentUser._id) &&
-        chat.members.map((m) => m._id).includes(selectedUserId)
+        chat.members &&
+        chat.members.some((m) => m._id === currentUser?._id) &&
+        chat.members.some((m) => m._id === selectedUserId)
     );
 
     if (chat) {
@@ -308,115 +51,136 @@ function UsersList({ searchKey, socket, onlineUser }) {
     }
   };
 
-  const IsSelectedChat = (user) => {
-    if (selectedChat) {
-      return selectedChat.members.map((m) => m._id).includes(user._id);
+  const isSelectedChat = (user) => {
+    if (selectedChat && selectedChat.members) {
+      return selectedChat.members.some((m) => m._id === user._id);
     }
     return false;
   };
 
   const getLastMessageTimeStamp = (userId) => {
-    const chat = allChats.find((chat) =>
-      chat.members.map((m) => m._id).includes(userId)
+    const chat = allChats.find(
+      (chat) =>
+        chat.members &&
+        chat.members.some((m) => m._id === userId)
     );
 
-    if (!chat || !chat?.lastMessage) {
+    if (!chat || !chat.lastMessage || !chat.lastMessage.createdAt) {
       return "";
-    } else {
-      return moment(chat?.lastMessage?.createdAt).format("hh:mm A");
     }
+    const msgDate = moment(chat.lastMessage.createdAt);
+    const now = moment();
+    if (now.diff(msgDate, 'days') < 1) {
+      return msgDate.format("hh:mm A");
+    }
+    return msgDate.format("MMM D");
   };
 
-  // FIX: Prevent undefined in message
-  const getlastMessage = (userId) => {
-    const chat = allChats.find((chat) =>
-      chat.members.map((m) => m._id).includes(userId)
+  const getLastMessage = (userId) => {
+    const chat = allChats.find(
+      (chat) =>
+        chat.members &&
+        chat.members.some((m) => m._id === userId)
     );
 
     if (!chat || !chat.lastMessage) {
       return "";
-    } else {
-      const msgPrefix =
-        chat?.lastMessage?.sender === currentUser._id ? "You: " : "";
-      const text =
-        typeof chat?.lastMessage?.text === "string"
-          ? chat.lastMessage.text
-          : "";
-      return msgPrefix + text.substring(0, 25);
     }
+    const isSender = chat.lastMessage.sender === currentUser?._id;
+    const msgPrefix = isSender ? "You: " : "";
+    const text = typeof chat.lastMessage.text === "string" ? chat.lastMessage.text : "";
+    if (chat.lastMessage.image && !text) {
+      return isSender ? "You sent a photo" : "Sent a photo";
+    }
+    return (msgPrefix + text).substring(0, 26);
   };
 
   function formatName(user) {
-    let fname =
-      user.firstname?.at(0)?.toUpperCase() +
-      (user.firstname?.slice(1)?.toLowerCase() || "");
-    let lname =
-      user.lastname?.at(0)?.toUpperCase() +
-      (user.lastname?.slice(1)?.toLowerCase() || "");
-    return fname + " " + lname;
+    if (!user) return "";
+    const fname =
+      (user.firstname?.charAt(0).toUpperCase() || "") +
+      (user.firstname?.slice(1).toLowerCase() || "");
+    const lname =
+      (user.lastname?.charAt(0).toUpperCase() || "") +
+      (user.lastname?.slice(1).toLowerCase() || "");
+    return `${fname} ${lname}`.trim();
   }
 
   useEffect(() => {
-    socket.off("set-message-count").on("set-message-count", (message) => {
-      const selectedChat = store.getState().userReducer.selectedChat;
-      let allChats = store.getState().userReducer.allChats;
+    if (!socket) return;
 
-      if (selectedChat?._id !== message.chatId) {
-        const updatedchats = allChats.map((chat) => {
+    const handleMessageCount = (message) => {
+      const currentSelectedChat = store.getState().userReducer.selectedChat;
+      let currentAllChats = store.getState().userReducer.allChats || [];
+
+      if (currentSelectedChat?._id !== message.chatId) {
+        currentAllChats = currentAllChats.map((chat) => {
           if (chat._id === message.chatId) {
             return {
               ...chat,
-              unreadMessageCount: (chat?.unreadMessageCount || 0) + 1,
+              unreadMessageCount: (chat.unreadMessageCount || 0) + 1,
               lastMessage: message,
             };
           }
           return chat;
         });
-        allChats = updatedchats;
+      } else {
+        currentAllChats = currentAllChats.map((chat) => {
+          if (chat._id === message.chatId) {
+            return {
+              ...chat,
+              lastMessage: message,
+            };
+          }
+          return chat;
+        });
       }
-      //1. FIND THE LATEST CHAT
-      const latestChat = allChats.find((chat) => chat._id === message.chatId);
 
-      //2. GET ALL OTHER CHATS
-      const otherChats = allChats.filter((chat) => chat._id !== message.chatId);
+      const targetChat = currentAllChats.find((chat) => chat._id === message.chatId);
+      const otherChats = currentAllChats.filter((chat) => chat._id !== message.chatId);
 
-      //3. CREATE A NEW ARRAY LATEST CHA ON TOP & THN OTHER CHATS
-      allChats = [latestChat, ...otherChats];
+      if (targetChat) {
+        currentAllChats = [targetChat, ...otherChats];
+      }
 
-      dispatch(setAllChats(allChats));
-    });
-  }, []);
+      dispatch(setAllChats(currentAllChats));
+    };
+
+    socket.on("set-message-count", handleMessageCount);
+
+    return () => {
+      socket.off("set-message-count", handleMessageCount);
+    };
+  }, [socket, dispatch]);
 
   const getUnreadMessageCount = (userId) => {
-    const chat = allChats.find((chat) =>
-      chat.members.map((m) => m._id).includes(userId)
+    const chat = allChats.find(
+      (chat) =>
+        chat.members &&
+        chat.members.some((m) => m._id === userId)
     );
 
     if (
       chat &&
-      chat.unreadMessageCount &&
-      chat.lastMessage?.sender !== currentUser._id
+      chat.unreadMessageCount > 0 &&
+      chat.lastMessage?.sender !== currentUser?._id
     ) {
       return (
         <div className="unread-message-counter">
-          {" "}
-          {chat.unreadMessageCount}{" "}
+          {chat.unreadMessageCount}
         </div>
       );
-    } else {
-      return "";
     }
+    return null;
   };
 
-  // --- FIX: Unique users for key prop ---
   function getData() {
-    if (searchKey === "") {
-      // Unique users from allChats
+    if (!searchKey || searchKey.trim() === "") {
       const users = [];
       const userIds = new Set();
       allChats.forEach((chat) => {
         if (chat.members) {
-          const user = chat.members.find((mem) => mem._id !== currentUser._id);
+          const user = chat.members.find((mem) => mem._id !== currentUser?._id);
           if (user && !userIds.has(user._id)) {
             users.push({ user, chatId: chat._id });
             userIds.add(user._id);
@@ -425,96 +189,107 @@ function UsersList({ searchKey, socket, onlineUser }) {
       });
       return users;
     } else {
-      // Search result from all users
-      return allUsers
+      const term = searchKey.toLowerCase().trim();
+      return (allUsers || [])
         .filter(
           (user) =>
-            user.firstname?.toLowerCase().includes(searchKey?.toLowerCase()) ||
-            user.lastname?.toLowerCase().includes(searchKey?.toLowerCase())
+            user._id !== currentUser?._id &&
+            (user.firstname?.toLowerCase().includes(term) ||
+              user.lastname?.toLowerCase().includes(term) ||
+              user.email?.toLowerCase().includes(term))
         )
-        .map((user) => ({ user, chatId: user._id })); // fallback chatId for key
+        .map((user) => ({ user, chatId: user._id }));
     }
   }
 
-  // SLIDE/SCROLLABLE: Wrap user list in a scrollable div
-  return (
-    <div style={{ height: "500px", overflowY: "auto" }}>
-      {getData().map(({ user, chatId }) => (
-        <div
-          className="user-search-filter"
-          onClick={() => openChat(user._id)}
-          key={chatId}
-        >
-          <div
-            className={IsSelectedChat(user) ? "selected-user" : "filtered-user"}
-          >
-            <div className="filter-user-display">
-              {user.profilePic && (
-                <img
-                  src={user.profilePic}
-                  alt="Profile Pic"
-                  className="user-profile-image"
-                  style={
-                    onlineUser.includes(user._id)
-                      ? { border: "#82e0aa 3px solid" }
-                      : {}
-                  }
-                />
-              )}
+  const items = getData();
 
-              {!user.profilePic && (
-                <div
-                  className={
-                    IsSelectedChat(user)
-                      ? "user-selected-avatar"
-                      : "user-default-avatar"
-                  }
-                  style={
-                    onlineUser.includes(user._id)
-                      ? { border: "#82e0aa 3px solid" }
-                      : {}
-                  }
-                >
-                  {(user.firstname ? user.firstname.charAt(0).toUpperCase() : "") +
-                    (user.lastname ? user.lastname.charAt(0).toUpperCase() : "")}
+  return (
+    <div style={{ flex: 1, overflowY: "auto" }}>
+      {items.length === 0 && (
+        <div style={{ padding: "40px 20px", textAlign: "center", color: "#64748b", fontSize: "14px" }}>
+          <i className="fa-solid fa-user-group" style={{ fontSize: "28px", marginBottom: "10px", display: "block", color: "#475569" }}></i>
+          {searchKey ? "No users match your search" : "No chats yet. Search for users to start chatting!"}
+        </div>
+      )}
+      {items.map(({ user, chatId }) => {
+        const hasExistingChat = allChats.some(
+          (chat) =>
+            chat.members &&
+            chat.members.some((m) => m._id === user._id)
+        );
+        const isOnline = onlineUser.includes(user._id);
+        const isSelected = isSelectedChat(user);
+
+        return (
+          <div
+            className="user-search-filter"
+            onClick={() => openChat(user._id)}
+            key={chatId}
+          >
+            <div
+              className={isSelected ? "selected-user" : "filtered-user"}
+            >
+              <div className="filter-user-display">
+                <div className="user-avatar-wrapper">
+                  {user.profilePic ? (
+                    <img
+                      src={user.profilePic}
+                      alt={formatName(user)}
+                      className="user-profile-image"
+                    />
+                  ) : (
+                    <div
+                      className={
+                        isSelected
+                          ? "user-selected-avatar"
+                          : "user-default-avatar"
+                      }
+                    >
+                      {(user.firstname ? user.firstname.charAt(0).toUpperCase() : "") +
+                        (user.lastname ? user.lastname.charAt(0).toUpperCase() : "")}
+                    </div>
+                  )}
+                  {isOnline && <span className="online-indicator-dot"></span>}
                 </div>
-              )}
-              <div className="filter-user-details">
-                <div className="user-display-name">{formatName(user)}</div>
-                <div className="user-display-email">
-                  {getlastMessage(user._id) || user.email || ""}
+
+                <div className="filter-user-details">
+                  <div className="user-display-name">{formatName(user)}</div>
+                  <div className="user-display-email">
+                    {getLastMessage(user._id) || user.email || ""}
+                  </div>
                 </div>
+
+                <div className="user-meta-info">
+                  {getLastMessageTimeStamp(user._id) && (
+                    <div className="last-message-timestamp">
+                      {getLastMessageTimeStamp(user._id)}
+                    </div>
+                  )}
+                  {getUnreadMessageCount(user._id)}
+                </div>
+
+                {!hasExistingChat && (
+                  <div className="user-start-chat" style={{ marginLeft: "6px" }}>
+                    <button
+                      className="user-start-chat-btn"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        startNewChat(user._id);
+                      }}
+                    >
+                      <i className="fa-solid fa-plus" style={{ marginRight: "4px" }}></i>
+                      Chat
+                    </button>
+                  </div>
+                )}
               </div>
-              <div>
-                {getUnreadMessageCount(user._id)}
-                <div className="last-message-timestamp">
-                  {getLastMessageTimeStamp(user._id)}
-                </div>
-              </div>
-              {!allChats.find((chat) =>
-                chat.members.map((m) => m._id).includes(user._id)
-              ) && (
-                <div className="user-start-chat">
-                  <button
-                    className="user-start-chat-btn"
-                    onClick={() => startNewChat(user._id)}
-                  >
-                    Start Chat
-                  </button>
-                </div>
-              )}
             </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
 
 export default UsersList;
-
-
-
-
-
-

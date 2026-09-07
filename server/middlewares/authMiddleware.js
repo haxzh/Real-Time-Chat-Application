@@ -5,13 +5,28 @@ const jwt = require('jsonwebtoken');
 
 module.exports = (req, res, next) => {
     try {
-        const token = req.headers['authorization'].split(' ')[1];
+        const authHeader = req.headers['authorization'];
+        if (!authHeader) {
+            return res.status(401).send({
+                message: 'No authorization header provided',
+                success: false
+            });
+        }
+
+        const token = authHeader.split(' ')[1];
+        if (!token) {
+            return res.status(401).send({
+                message: 'No token provided',
+                success: false
+            });
+        }
+
         const decoded = jwt.verify(token, process.env.SECRET_KEY);
-        req.userId = decoded.userId; // yahan set karo, req.body par nahi
+        req.userId = decoded.userId;
         next();
     } catch (error) {
-        res.send({
-            message: error.message,
+        return res.status(401).send({
+            message: error.message || 'Invalid or expired token',
             success: false
         });
     }

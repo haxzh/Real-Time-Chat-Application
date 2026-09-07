@@ -32,47 +32,39 @@ router.post('/signup', async (req, res) => {
 // Login Route
 router.post('/login', async (req, res) => {
     try {
-        const user = await User.findOne({ email: req.body.email });
-        console.log("User found:", user);
+        const { email, password } = req.body;
+        if (!email || !password) {
+            return res.status(400).send({
+                message: "Email and password are required.",
+                success: false
+            });
+        }
+
+        const user = await User.findOne({ email });
         if (!user) {
-            return res.send({ message: "User not found", success: false });
+            return res.status(400).send({ message: "User not found", success: false });
         }
-        console.log("Request password:", req.body.password);
-        console.log("User password:", user.password);
 
-        if (!req.body.password || !user.password) {
+        if (!user.password || typeof user.password !== "string") {
             return res.status(400).send({
-                message: "Password missing in request or user record.",
+                message: "Invalid user account credentials.",
                 success: false
             });
         }
 
-        // Defensive: check if user.password is a string
-        if (typeof user.password !== "string") {
-            return res.status(400).send({
-                message: "User password is not a string.",
-                success: false
-            });
-        }
-
-        const isValid = await bcrypt.compare(req.body.password, user.password);
+        const isValid = await bcrypt.compare(password, user.password);
         if (!isValid) {
-            return res.send({ message: "Invalid password", success: false });
+            return res.status(400).send({ message: "Invalid password", success: false });
         }
 
-        if (!process.env.SECRET_KEY) {
-            return res.status(500).send({
-                message: "SECRET_KEY is not set in environment variables.",
-                success: false
-            });
-        }
+        const secretKey = process.env.SECRET_KEY || 'chat-app-server';
 
         const token = jwt.sign(
             { userId: user._id },
-            process.env.SECRET_KEY,
+            secretKey,
             { expiresIn: '1d' }
         );
-        res.send({ message: "Login successful", success: true, token });
+        res.status(200).send({ message: "Login successful", success: true, token });
     } catch (error) {
         res.status(500).send({
             message: error.message,

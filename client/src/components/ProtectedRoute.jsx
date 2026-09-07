@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { getLoggedUser, getAllUsers } from "../apiCalls/Users";
 import { useDispatch, useSelector } from "react-redux";
@@ -7,153 +7,62 @@ import { toast } from "react-hot-toast";
 import { setUser, setAllUsers, setAllChats } from "../redux/UserSlice";
 import { getAllChats } from "../apiCalls/Chat";
 
-function ProtectedRoute({children}){
+function ProtectedRoute({ children }) {
     const { user } = useSelector(state => state.userReducer);
     const dispatch = useDispatch();
-
     const navigate = useNavigate();
- 
-    const getloggedInUser = async () => {
-        let response = null;
-        try{
-            dispatch(showLoader())
-            response = await getLoggedUser();
-            dispatch(hideLoader())
 
-            if(response.success){
-                dispatch(setUser(response.data));
-            }else{
-                toast.error(response.message);
-                window.location.href = '/login';
-            }
-        }catch(error){
-            dispatch(hideLoader())
+    const fetchInitialData = useCallback(async () => {
+        const token = localStorage.getItem('token');
+        if (!token) {
             navigate('/login');
+            return;
         }
-    }
 
-    const getAllUsersFromDb = async () => {
-        let response = null;
-        try{
+        try {
             dispatch(showLoader());
-            response = await getAllUsers();
+            
+            // 1. Fetch logged-in user
+            const userResponse = await getLoggedUser();
+            if (userResponse.success) {
+                dispatch(setUser(userResponse.data));
+            } else {
+                localStorage.removeItem('token');
+                toast.error(userResponse.message || "Session expired. Please login again.");
+                dispatch(hideLoader());
+                navigate('/login');
+                return;
+            }
+
+            // 2. Fetch all other users
+            const usersResponse = await getAllUsers();
+            if (usersResponse.success) {
+                dispatch(setAllUsers(usersResponse.data));
+            }
+
+            // 3. Fetch user's chats
+            const chatsResponse = await getAllChats();
+            if (chatsResponse.success) {
+                dispatch(setAllChats(chatsResponse.data));
+            }
+
             dispatch(hideLoader());
-
-            if(response.success){
-                dispatch(setAllUsers(response.data));
-            }else{
-                toast.error(response.message);
-                window.location.href = '/login';
-            }
-        }catch(error){
-            dispatch(hideLoader())
+        } catch (error) {
+            dispatch(hideLoader());
+            localStorage.removeItem('token');
             navigate('/login');
         }
-    }
-
-    const getCurrentUserChats = async () => {
-        try{
-            const response = await getAllChats();
-            if(response.success){
-                dispatch(setAllChats(response.data))
-            }
-        }catch(error){
-            navigate('/login');
-        }
-    }
+    }, [dispatch, navigate]);
 
     useEffect(() => {
-        if(localStorage.getItem('token')){
-            getloggedInUser();
-            getAllUsersFromDb();
-            getCurrentUserChats();
-        }else{
-            navigate('/login');
-        }
-    }, []);
+        fetchInitialData();
+    }, [fetchInitialData]);
 
     return (
         <div>
-            { children }
+            {user && children}
         </div>
     );
 }
 
-export default ProtectedRoute;
-
-
-// function ProtectedRoute({ children }) {
-//   const { user } = useSelector((state) => state.userReducer);
-//   const dispatch = useDispatch();
-//   const navigate = useNavigate();
-
-//   useEffect(() => {
-//     const fetchLoggedUser = async () => {
-//       try {
-//         dispatch(showLoader());
-//         const response = await getLoggedUser();
-//         dispatch(hideLoader());
-//         if (response.success) {
-//           dispatch(setUser(response.data));
-//         } else {
-//           toast.error(response.message);
-//           navigate("/login");
-//         }
-//       } catch (error) {
-//         dispatch(hideLoader());
-//         navigate("/login");
-//       }
-//     };
-
-//     const fetchAllUsers = async () => {
-//       try {
-//         dispatch(showLoader());
-//         const response = await getAllUsers();
-//         dispatch(hideLoader());
-//         if (response.success) {
-//           dispatch(setAllUsers(response.data));
-//         } else {
-//           toast.error(response.message);
-//           navigate("/login");
-//         }
-//       } catch (error) {
-//         dispatch(hideLoader());
-//         navigate("/login");
-//       }
-//     };
-
-//     const fetchAllChats = async () => {
-//       try {
-//         dispatch(showLoader());
-//         const response = await getAllChats();
-//         dispatch(hideLoader());
-//         if (response.success) {
-//           dispatch(setAllChats(response.data));
-//         } else {
-//           toast.error(response.message);
-//           navigate("/login");
-//         }
-//       } catch (error) {
-//         dispatch(hideLoader());
-//         navigate("/login");
-//       }
-//     };
-
-//     if (localStorage.getItem("token")) {
-//       fetchLoggedUser();
-//       fetchAllUsers();
-//       fetchAllChats();
-//     } else {
-//       navigate("/login");
-//     }
-//     // eslint-disable-next-line
-//   }, [navigate, dispatch]);
-
-//   if (!user) {
-//     return <div>Loading...</div>;
-//   }
-
-//   return <>{children}</>;
-// }
-
-// export default ProtectedRoute;
+export default ProtectedRoute;

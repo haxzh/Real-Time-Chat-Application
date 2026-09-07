@@ -1,16 +1,15 @@
 {
   "files": {
-    "main.css": "/static/css/main.8ffa9e4e.css",
-    "main.js": "/static/js/main.68833c0f.js",
+    "main.css": "/static/css/main.6f49e08d.css",
+    "main.js": "/static/js/main.0378a466.js",
     "static/js/453.a3c1d153.chunk.js": "/static/js/453.a3c1d153.chunk.js",
-    "static/media/quick-chat-app-background.jpg": "/static/media/quick-chat-app-background.b1aafabda9af65de03d1.jpg",
     "index.html": "/index.html",
-    "main.8ffa9e4e.css.map": "/static/css/main.8ffa9e4e.css.map",
-    "main.68833c0f.js.map": "/static/js/main.68833c0f.js.map",
+    "main.6f49e08d.css.map": "/static/css/main.6f49e08d.css.map",
+    "main.0378a466.js.map": "/static/js/main.0378a466.js.map",
     "453.a3c1d153.chunk.js.map": "/static/js/453.a3c1d153.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.8ffa9e4e.css",
-    "static/js/main.68833c0f.js"
+    "static/css/main.6f49e08d.css",
+    "static/js/main.0378a466.js"
   ]
 }

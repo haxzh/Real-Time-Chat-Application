@@ -1,30 +1,3 @@
-// const mongoose = require('mongoose');
-
-// const chatSchema = new mongoose.Schema({
-//     members:{
-//         type: [
-//             {type: mongoose.Schema.Types.ObjectId, ref: 'users'} 
-//         ]
-//     },
-//     lastMessage: {
-//         type: mongoose.Schema.Types.ObjectId,
-//         ref: 'messages'
-//     },
-
-//     unreadMessageCount: {
-//         type: Number,
-//         default: 0
-//     }
-//     },{timestamps: true});
-
-
-
-// module.exports = mongoose.model('chats', chatSchema);
-
-
-
-
-
 const mongoose = require('mongoose');
 
 const chatSchema = new mongoose.Schema({
@@ -80,6 +53,10 @@ const chatSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Messages'
     },
+    unreadMessageCount: {
+        type: Number,
+        default: 0
+    },
     unreadCounts: {
         type: Map,
         of: Number,
@@ -104,4 +81,4 @@ chatSchema.index({ members: 1 });
 chatSchema.index({ isGroup: 1 });
 chatSchema.index({ updatedAt: -1 });
 
-module.exports = mongoose.model('chats', chatSchema);
+module.exports = mongoose.model('chats', chatSchema);
